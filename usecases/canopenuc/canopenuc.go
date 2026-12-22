@@ -32,11 +32,15 @@ const (
 )
 
 type CanOpenUC struct {
-	mu          sync.Mutex
-	flashOrders chan entities.FlashOrder
-	persistence persistence.IPersistence
-	network     *canopen.Network
-	nodes       map[int]*canopen.Node
+	mu                sync.Mutex
+	flashOrders       chan entities.FlashOrder
+	persistence       persistence.IPersistence
+	network           *canopen.Network
+	nodes             map[int]*canopen.Node
+	lssSelected       bool
+	lssIdentity       entities.LSSIdentity
+	lssInventory      []entities.LSSIdentity
+	lssInventoryReady bool
 }
 
 func (c *CanOpenUC) RunFlashTask() {

@@ -311,3 +311,43 @@ func addSpacerToHex(hexString string, spacer string) string {
 	}
 	return result.String()
 }
+
+
+// GetLSSNode discovers one unconfigured device using LSS Fastscan.
+func (h *Handler) GetLSSNode(ctx echo.Context) error {
+	nodes, err := h.canopenUC.ListUnconfiguredNodes()
+	if err != nil {
+		return ctx.JSON(http.StatusBadGateway, map[string]string{"error": err.Error()})
+	}
+	if len(nodes) == 0 {
+		return ctx.NoContent(http.StatusNotFound)
+	}
+	return ctx.JSON(http.StatusOK, nodes[0])
+}
+
+// GetLSSNodes auto-enumerates waiting devices through repeated Fastscan passes.
+func (h *Handler) GetLSSNodes(ctx echo.Context) error {
+	nodes, err := h.canopenUC.ListAllUnconfiguredNodes()
+	if err != nil {
+		return ctx.JSON(http.StatusBadGateway, map[string]string{"error": err.Error()})
+	}
+	return ctx.JSON(http.StatusOK, nodes)
+}
+
+// PostLSSNode configures the node identified by the unique LSS identity key.
+func (h *Handler) PostLSSNode(ctx echo.Context, uniqueNodeId string) error {
+	var request struct {
+		NodeID int `json:"nodeId"`
+		BaudRate int `json:"baudRate"`
+	}
+	if err := ctx.Bind(&request); err != nil {
+		return ctx.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
+	}
+	if request.NodeID < 1 || request.NodeID > 127 {
+		return ctx.JSON(http.StatusBadRequest, map[string]string{"error": "nodeId must be in range 1..127"})
+	}
+	if err := h.canopenUC.ConfigureUnconfiguredNode(uniqueNodeId, request.NodeID, request.BaudRate); err != nil {
+		return ctx.JSON(http.StatusBadGateway, map[string]string{"error": err.Error()})
+	}
+	return ctx.NoContent(http.StatusNoContent)
+}

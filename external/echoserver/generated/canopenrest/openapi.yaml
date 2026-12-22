@@ -9,7 +9,7 @@ info:
   license:
     name: Apache 2.0
     url: http://www.apache.org/licenses/LICENSE-2.0.html
-  version: 0.1.1
+  version: 0.2.0
 servers:
   - url: /canopenrest/api/v1
   - url: "{url}"
@@ -17,6 +17,70 @@ servers:
       url:
         default: http://localhost/canopenrest/api/v1
 paths:
+  /lss/node:
+    get:
+      tags:
+        - LSS
+      summary: Discover one unconfigured CANopen node
+      description: Runs Fastscan and returns one identity. The selected node remains in LSS configuration state for the subsequent POST.
+      operationId: getLSSNode
+      responses:
+        '200':
+          description: The discovered LSS identity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LSSIdentity'
+        '404':
+          description: No unconfigured node is waiting
+        '502':
+          description: CAN/LSS communication failed
+  /lss/nodes:
+    get:
+      tags:
+        - LSS
+      summary: Enumerate all unconfigured CANopen nodes
+      description: Repeatedly runs Fastscan, returns all discovered identities, then commissions them in the returned discovery order with POST /lss/node.
+      operationId: getLSSNodes
+      responses:
+        '200':
+          description: All discovered LSS identities, or an empty list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LSSIdentity'
+        '502':
+          description: CAN/LSS communication failed
+  /lss/node/{uniqueNodeId}:
+    post:
+      tags:
+        - LSS
+      summary: Configure a discovered LSS node
+      description: Assigns and stores the node ID and baud rate for the identity selected by uniqueNodeId from a GET /lss/node or GET /lss/nodes response.
+      operationId: postLSSNode
+      parameters:
+        - name: uniqueNodeId
+          in: path
+          required: true
+          description: The full LSS identity key returned by discovery (vendor-product-revision-serial)
+          schema:
+            type: string
+            pattern: '^[A-Fa-f0-9]{8}-[A-Fa-f0-9]{8}-[A-Fa-f0-9]{8}-[A-Fa-f0-9]{8}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LSSConfiguration'
+      responses:
+        '204':
+          description: Node ID and baud rate configured and stored
+        '400':
+          description: Invalid request or node ID
+        '502':
+          description: CAN/LSS communication failed or node rejected configuration
   /nmt:
     get:
       tags:
@@ -260,3 +324,27 @@ paths:
         '400':
           description: Invalid input
       
+
+components:
+  schemas:
+    LSSIdentity:
+      type: object
+      required: [uniqueNodeId, vendorId, productCode, revision, serialNumber]
+      properties:
+        uniqueNodeId:
+          type: string
+          description: Full identity key in vendor-product-revision-serial order
+          pattern: '^[A-Fa-f0-9]{8}-[A-Fa-f0-9]{8}-[A-Fa-f0-9]{8}-[A-Fa-f0-9]{8}$'
+        vendorId: {type: integer, format: uint32}
+        productCode: {type: integer, format: uint32}
+        revision: {type: integer, format: uint32}
+        serialNumber: {type: integer, format: uint32}
+    LSSConfiguration:
+      type: object
+      required: [nodeId, baudRate]
+      properties:
+        nodeId: {type: integer, minimum: 1, maximum: 127}
+        baudRate:
+          type: integer
+          description: CANopen LSS bit-timing table rate in bit/s
+          enum: [1000000, 800000, 500000, 250000, 125000, 50000, 20000, 10000]

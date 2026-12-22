@@ -59,3 +59,12 @@ var flashStateNames = map[FlashState]string{
 func (fs FlashState) String() string {
 	return flashStateNames[fs]
 }
+
+// LSSIdentity is the four-part CANopen CiA 305 identity used to select a device.
+type LSSIdentity struct {
+	UniqueNodeID string `json:"uniqueNodeId"`
+	VendorID     uint32 `json:"vendorId"`
+	ProductCode  uint32 `json:"productCode"`
+	Revision     uint32 `json:"revision"`
+	SerialNumber uint32 `json:"serialNumber"`
+}

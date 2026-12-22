@@ -14,4 +14,7 @@ type ICanopenRest interface {
 	CreateNode(id int, edsFile []byte) error
 	FlashNode(id int, flashFile []byte, version *string, check *bool) (*uuid.UUID, error)
 	GetFlashState(id uuid.UUID) (*entities.FlashOrderState, error)
+	ListUnconfiguredNodes() ([]entities.LSSIdentity, error)
+	ListAllUnconfiguredNodes() ([]entities.LSSIdentity, error)
+	ConfigureUnconfiguredNode(uniqueNodeID string, nodeID, baudRate int) error
 }

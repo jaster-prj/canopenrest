@@ -61,12 +61,7 @@ func (er *EndpointRegisterer) RegisterEndpoint(router *echo.Group) {
 // Add Swagger-Endpoint to the given echo-server
 func (er *EndpointRegisterer) CreateSwagger(router *echo.Group) {
 	router.Add("GET", "", func(c echo.Context) error {
-		swagger, err := apicanopenrest.GetSpecJSON()
-		if err != nil {
-			log.Error().Msgf("Failed to load swagger: %v", err)
-			return c.NoContent(http.StatusInternalServerError)
-		}
-		return c.Blob(http.StatusOK, echo.MIMEApplicationJSON, swagger)
+		return c.Blob(http.StatusOK, "application/yaml", apicanopenrest.GetOpenAPIYAML())
 	})
 }
 
